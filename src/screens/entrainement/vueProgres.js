@@ -32,12 +32,12 @@ export function vueProgres(ctx) {
     mesRecords, mesureCourbe, placeHistorique, programmes, recordsOuverts,
     setEntrainementSelectionne, setExerciceCourbe, setMesureCourbe,
     setRecordsOuverts, setTousExercicesCourbe, setVue, tousExercicesCourbe,
-    correctionsGroupes, setExerciceProgres,
+    correctionsGroupes, ouvrirPageExercice,
   } = ctx;
 
   // LA PAGE D'UN EXERCICE (19/11/2026) : ouverte depuis « Mes exercices » ou
-  // un record.
-  const ouvrirExercice = (nom) => { setExerciceProgres(nom); setVue('progresExercice'); };
+  // un record. Le retour ramène ici (`ouvrirPageExercice`, EntrainementScreen).
+  const ouvrirExercice = (nom) => ouvrirPageExercice(nom, 'historique');
   // Rangés par groupe musculaire, avec la MÊME règle que le volume par groupe.
   const parGroupe = rangerExercicesParGroupe(entrainements,
     (nom) => groupeDeLExercice(nom, correctionsGroupes), groupesMusculaires);

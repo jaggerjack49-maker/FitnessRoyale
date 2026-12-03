@@ -195,21 +195,33 @@ export function classerSalles(joueurs) {
 // différents) — on prend la liste "homme" comme référence.
 export const listeExercicesClassement = Object.keys(baremes.homme);
 
-// Pour UN exercice donné : classe les joueurs ayant une perf VÉRIFIÉE sur cet
+// Pour UN exercice donné : classe les joueurs ayant une perf sur cet
 // exercice, par PALIER atteint (comparable entre sexes, comme partout
 // ailleurs dans l'app) — départage aux points, JAMAIS à la valeur brute :
 // comparer des kg entre hommes et femmes serait injuste (échelles de
 // barème différentes), le palier normalise déjà ça.
+//
+// ⚠️ TOUTES LES PERFS COMPTENT ICI, DÉCLARÉES COMPRISES (03/12/2026, demande
+// de Hafiz : « pour les titres on n'aura plus à vérifier les perfs, la perf
+// est validée de base, sa vérification donne droit à un badge »). C'est la
+// SEULE exception à « seul le vérifié compte » : l'arène, la ligue et le
+// classement global restent sur les perfs vérifiées (`scoreSP` plus haut).
+// `verifieExo` porte le badge. Les titres se lisent dans ce classement : ils
+// suivent donc la même règle, sans seconde définition.
 export function classerParExercice(joueurs, exercice) {
   // `j?.performances?.[...]` : un joueur sans champ `performances` faisait
   // planter ce classement — et avec lui TOUS les titres, qui en découlent
   // (audit du 06/09/2026).
   return (joueurs || [])
-    .filter((j) => j?.performances?.[exercice] && estVerifiee(j.performances[exercice]))
+    .filter((j) => {
+      const perf = j?.performances?.[exercice];
+      return perf && Number.isFinite(Number(perf.valeur));
+    })
     .map((j) => ({
       ...j,
       palierExo: palierExercice(j.sexe, exercice, j.performances[exercice].valeur),
       valeurExo: j.performances[exercice].valeur,
+      verifieExo: estVerifiee(j.performances[exercice]),
     }))
     .sort((a, b) => b.palierExo - a.palierExo || (b.points || 0) - (a.points || 0));
 }

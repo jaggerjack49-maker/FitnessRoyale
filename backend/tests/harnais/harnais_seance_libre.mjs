@@ -3,7 +3,7 @@
 // rend le résultat en JSON pour test_seance_libre.py.
 import {
   secondesEcoulees, chronoLisible, objectifDepuisSeries, exercicesPourProgramme,
-  dureeReelleMinutes, lireRirSaisi, libelleSerie,
+  dureeReelleMinutes, lireRirSaisi, libelleSerie, notesPourEnvoi, LONGUEUR_MAX_NOTE,
 } from '../../../src/logic/seanceLibre.js';
 
 const MIN = 60_000;
@@ -91,6 +91,18 @@ const cas = [
     () => exercicesPourProgramme(['', '  ', 'Squat'], [null, { reps: 5 }, s('Squat', 5)]),
     [{ exercice: 'Squat', series_cibles: 1, reps_cibles: 5 }]],
   ['programme : rien du tout → liste vide', () => exercicesPourProgramme(undefined, undefined), []],
+
+  // ---- Les notes à envoyer avec la séance (03/12/2026) ----
+  ['notes : seulement les exercices encore dans la séance, sans les vides',
+    () => notesPourEnvoi({ Squat: '  cran 4 ', Dips: '   ', Curl: 'retiré' }, ['Squat', 'Dips']),
+    { Squat: 'cran 4' }],
+  ['notes : coupée à la longueur acceptée',
+    () => notesPourEnvoi({ Squat: 'x'.repeat(LONGUEUR_MAX_NOTE + 40) }, ['Squat']).Squat.length,
+    LONGUEUR_MAX_NOTE],
+  ['notes : données abîmées → objet vide, pas de plantage',
+    () => [notesPourEnvoi(null, ['Squat']), notesPourEnvoi({ Squat: 5 }, ['Squat']),
+      notesPourEnvoi({ Squat: 'a' }, 'pas une liste')],
+    [{}, {}, {}]],
 ];
 
 const resultats = cas.map(([nom, calcul, attendu]) => {

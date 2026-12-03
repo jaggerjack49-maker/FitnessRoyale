@@ -150,3 +150,23 @@ export function exercicesPourProgramme(noms, series) {
   }
   return resultat;
 }
+
+// LES NOTES À ENVOYER avec la séance (03/12/2026) : seulement celles des
+// exercices encore dans la séance (un exercice retiré emporte sa note), sans
+// les espaces autour, sans les vides, et coupées à la longueur que le serveur
+// accepte — une note trop longue ferait refuser TOUTE la séance.
+export const LONGUEUR_MAX_NOTE = 500;
+
+export function notesPourEnvoi(notes, exercices) {
+  const liste = Array.isArray(exercices) ? exercices : [];
+  const source = notes && typeof notes === 'object' ? notes : {};
+  const propres = {};
+  for (const exercice of liste) {
+    if (typeof exercice !== 'string' || !exercice.trim()) continue;
+    const note = source[exercice];
+    if (typeof note !== 'string') continue;
+    const texte = note.trim();
+    if (texte) propres[exercice] = texte.slice(0, LONGUEUR_MAX_NOTE);
+  }
+  return propres;
+}

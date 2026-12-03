@@ -43,7 +43,10 @@ Hafiz (le créateur) est débutant en programmation : expliquer simplement, comm
 - Logique dans `src/logic/classement.js` : palier par exercice, ligue = palier moyen,
   classement global par RANG (1er, 2e…) basé sur le PALIER MOYEN (pas la somme) + relatif par CATÉGORIES DE POIDS (-60/-70/-80/-90/+90 kg), rang au palier moyen dans chaque catégorie
 - Preuve de performance (`src/data/statuts.js`) : Déclaré (suivi perso, hors classement) /
-  Vérifié communauté (vidéo) / Vérifié salle (partenaire). Seul le vérifié compte.
+  Vérifié communauté (vidéo) / Vérifié salle (partenaire). Seul le vérifié compte pour
+  l'ARÈNE, la ligue et les classements global / par poids / salles. EXCEPTION depuis le 03/12/2026 :
+  le classement PAR EXERCICE et les TITRES comptent toutes les perfs, la vérification ne donnant
+  qu'un badge « VÉRIFIÉ » (voir « Trois nouveautés : log, notes, titres sans vérification »).
   VÉRIFIÉ COMMUNAUTÉ = une VRAIE vidéo + un vrai vote d'un AUTRE joueur (voir "Upload vidéo +
   validation communauté" plus bas). Plus aucune auto-validation simulée : elle n'existait que pour
   le mode hors-ligne, supprimé le 26/09/2026.
@@ -6637,6 +6640,75 @@ particulier et on voit les perfs qu'on a déjà faites ».
   ouvre la page de « presse coach ». Aucun débordement, zéro erreur console.
   ⚠️ Demande un NOUVEL APK (côté app seulement, rien à déployer sur le serveur).
 
+## Trois nouveautés : log, notes, titres sans vérification — 03/12/2026
+
+Demande de Hafiz, en trois lignes : « si on clique directement sur un exercice pendant la
+séance, on peut accéder à son log », « pour les titres on n'aura plus à vérifier les perfs, la
+perf est validée de base mais sa vérification va donner droit à un badge de vérification »,
+et « l'ajout de notes sur l'exercice pendant la séance ».
+
+### 1. Le journal d'un exercice depuis la séance
+
+- Le NOM de l'exercice, dans l'écran de séance, est devenu touchable (« › » à côté) : il ouvre
+  la PAGE DE L'EXERCICE de Progrès (record, 1RM, courbe, toutes ses séances — 19/11/2026).
+- La séance CONTINUE, réduite : le bandeau « SÉANCE EN COURS » coiffe la page, et le retour
+  (« ← Retour à la séance », comme le retour Android) ramène DANS la séance, pas dans Progrès.
+  `ouvrirPageExercice(nom, depuis)` / `fermerPageExercice()` (EntrainementScreen) retiennent
+  d'où l'on vient (`retourPageExercice` = 'seance' ou 'historique') ; si la séance a été
+  terminée entre-temps, le retour retombe sur Progrès.
+
+### 2. Titres et classement par exercice : toutes les perfs comptent
+
+PÉRIMÈTRE TRANCHÉ PAR HAFIZ (question posée deux fois) : « Titres + classement par exercice ».
+- `classerParExercice` (classement.js) et `classer_par_exercice` (logique.py) classent TOUTE
+  perf ayant une valeur, déclarée comprise, et portent `verifieExo` / `verifie_exo`. Les titres
+  (titres.js) en découlent et portent `verifie`.
+- Un badge VERT « VÉRIFIÉ » (`src/components/BadgeVerifie.js`) marque une perf vérifiée sur la
+  ligne du classement « Par exercice » et sur le titre au Profil. Les textes d'explication
+  (Compétition, Profil, statuts des Perfs, Paliers) disent la nouvelle règle.
+- ⚠️ CE QUI NE CHANGE PAS : l'ARÈNE, la LIGUE, le classement GLOBAL, PAR POIDS et SALLES restent
+  sur les perfs VÉRIFIÉES uniquement (`perfsVerifiees` / `scoreSP` inchangés). Deux tests le
+  verrouillent : `test_une_perf_declaree_ne_compte_toujours_pas_pour_la_ligue` et le cas de
+  parité `par_exercice_les_declarees_comptent` (cas_classement.json).
+- ⚠️ CONSÉQUENCE À CONNAÎTRE : une perf DÉCLARÉE peut prendre la tête d'un exercice devant des
+  perfs vérifiées (vu en local : un « Hafiz » à 180 kg déclarés passe 1er du développé couché,
+  sans badge). C'est la règle demandée ; le badge est ce qui fait la différence.
+
+### 3. Les notes d'un exercice pendant la séance
+
+- Serveur : table `notes_seance` (entrainement, exercice, note ; UNIQUE par exercice et par
+  séance, `ON DELETE CASCADE`), champ facultatif `notes: {exercice: texte}` sur
+  `POST /joueurs/{id}/entrainements` ET `PUT /entrainements/{id}`. `nettoyer_notes` (main.py) :
+  espaces retirés, notes vides jetées, 500 caractères max par note (`LONGUEUR_MAX_NOTE`),
+  50 notes max — 400 au-delà. Relues dans chaque séance (`notes`), en UNE requête de plus pour
+  toute la liste (coût fixe). Une CORRECTION sans le champ `notes` les garde (un ancien APK qui
+  corrige une séance ne les efface pas). Renommer un exercice emporte ses notes (`RENOMMAGE_VIDE`
+  a une clé `notes`). La suppression d'une séance les efface aussi explicitement.
+- App : sous le nom de l'exercice, « Ajouter une note » ouvre un champ (500 caractères) ; une
+  note écrite reste affichée. La DERNIÈRE note prise sur cet exercice se relit au-dessus
+  (« Note du 03/12/26 : « Banc cran 3… » », `derniereNoteExercice`, progres.js). Les notes sont
+  gardées avec la séance en cours (mémoire du téléphone), partent avec elle
+  (`notesPourEnvoi`, seanceLibre.js : seulement les exercices encore dans la séance, nettoyées,
+  tronquées) — y compris par la file d'attente. Elles s'affichent dans le journal déplié, dans
+  le détail d'une séance passée et sur la page de l'exercice. Retirer un exercice retire sa note.
+
+### Vérifié
+
+Tests : `test_api_notes_seance.py` (8 cas), +2 dans `test_logique.py`, +1 cas de parité, +4
+dans `harnais_progres.mjs`, +3 dans `harnais_seance_libre.mjs`. **10 mutations sur 11 vues
+échouer** ; la 11e (« la suppression d'une séance garde ses notes ») ne peut PAS échouer : la
+cascade de la clé étrangère (activée sur SQLite comme sur Postgres) efface déjà les notes,
+l'effacement explicite n'est qu'une ceinture de plus. Suite complète : **490 tests, tous OK.**
+Navigateur (390 px, serveur LOCAL, `SondeTest` dont toutes les perfs sont déclarées) : arène
+toujours « DÉBUT » (0 perf vérifiée) ; titre « N°3 · Curl barre » gagné avec une perf déclarée,
+sans badge ; Compétition → Exercice → Développé couché : SondeTest 7e sans badge, les perfs
+vérifiées avec « VÉRIFIÉ » ; en séance libre, toucher « developpe couche › » ouvre sa page avec
+le bandeau de séance, « ← Retour à la séance » y ramène (chrono intact) ; note saisie, gardée en
+mémoire, envoyée avec la séance et relue en base ; la séance suivante affiche « Note du
+03/12/26 » ; le détail de la séance montre la note. Zéro erreur console.
+⚠️ Demande un NOUVEL APK, et le serveur déployé AVANT (table et champ `notes`, nouvelle règle
+du classement par exercice côté API).
+
 ## Backend (backend/) — Python + FastAPI + SQLite
 
 - `logique.py` = portage exact de classement.js (tests dans test_logique.py). `duels.py` et
@@ -6649,7 +6721,7 @@ particulier et on voit les perfs qu'on a déjà faites ».
   Note : en dev, `--reload` a semblé se bloquer après plusieurs modifications de fichiers d'affilée
   (le process ne redémarrait plus) — si `/docs` ne reflète pas tes derniers changements, redémarre
   le serveur manuellement (Ctrl+C puis relance) plutôt que de compter sur le rechargement auto.
-- Tests : `cd backend && python -m unittest discover tests` (481 tests, tous OK).
+- Tests : `cd backend && python -m unittest discover tests` (490 tests, tous OK).
 - Défis et séances SONT branchés au front depuis le 24/09/2026 (voir « Lot du 24/09/2026 »).
 
 ## À faire (voir roadmap dans docs/CONTEXTE.md)

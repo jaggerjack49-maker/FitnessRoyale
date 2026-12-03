@@ -1,7 +1,9 @@
 // Les 3 statuts d'une performance (preuve de performance).
-// - declare    : auto-reporté → suivi perso uniquement, NE COMPTE PAS au classement
-// - communaute : vidéo validée par la communauté → compte au classement
-// - salle      : validé par une salle partenaire → badge officiel, compte au classement
+// - declare    : auto-reporté → compte au classement PAR EXERCICE et aux titres
+//                (depuis le 03/12/2026), mais PAS à l'arène / la ligue / au
+//                classement global
+// - communaute : vidéo validée par la communauté → compte partout + badge
+// - salle      : validé par une salle partenaire → compte partout + badge
 // (Clé technique conservée : 'non_verifie' = statut "Déclaré".)
 // `icone` = un nom du répertoire de src/components/Icones.js (08/11/2026 :
 // les emojis 📝 👥 🏋️ ont laissé place aux icônes dessinées, qui prennent la
@@ -12,7 +14,8 @@ export const STATUTS = {
   salle: { libelle: 'Vérifié salle', icone: 'salle', couleur: '#3DDC84' },
 };
 
-// Les seuls statuts qui COMPTENT au classement. Miroir exact de
+// Les statuts VÉRIFIÉS : les seuls qui comptent pour l'arène, la ligue et le
+// classement global, et ceux qui portent le badge ailleurs. Miroir exact de
 // `STATUTS_VERIFIES` dans backend/app/logique.py.
 export const STATUTS_VERIFIES = ['communaute', 'salle'];
 

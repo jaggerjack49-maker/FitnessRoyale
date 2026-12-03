@@ -13,14 +13,14 @@ import { ChronoSeance, ConfirmationSuppression, CreerProgrammeDepuisSeance } fro
 import { Icone, LibelleIcone, TexteIcone } from '../../components/Icones';
 import MinuteurRepos from '../../components/MinuteurRepos';
 import { ZONE_TACTILE, aujourdhui, dateCourteRecord, indicateurProgression, libelleDate, trouverDernieresSeries } from './outils';
-import { dernieresSeancesExercice } from '../../logic/progres';
+import { dernieresSeancesExercice, derniereNoteExercice } from '../../logic/progres';
 import {
   bat_le_record, recordPersonnel, suggererProchaineSerie, suggestionPourExercice,
 } from '../../logic/surchargeProgressive';
 import { ciblePrevueDansBloc } from '../../logic/bloc';
 import { colors, espacement } from '../../theme';
 import { da } from '../../designSystem';
-import { exercicesPourProgramme, libelleSerie } from '../../logic/seanceLibre';
+import { exercicesPourProgramme, libelleSerie, LONGUEUR_MAX_NOTE } from '../../logic/seanceLibre';
 import { joursTravailles } from '../../logic/dateSeance';
 import { libelleEtape, prochaineEtape } from '../../logic/repos';
 import { resumeReglages } from '../../logic/lignesProgramme';
@@ -43,6 +43,7 @@ export function vueSeance(ctx) {
     setRepos, setSerieEnEdition, supprimerSerie, terminerSeance,
     reduireSeance, demanderAbandon, confirmerAbandon, setConfirmerAbandon,
     journalExoOuvert, setJournalExoOuvert,
+    ouvrirPageExercice, notesSeance, setNotesSeance, noteOuverte, setNoteOuverte,
   } = ctx;
 
 
@@ -176,15 +177,28 @@ export function vueSeance(ctx) {
             : null;
           const record = recordPersonnel(entrainements, exercice);
           const nouveauRecord = bat_le_record(seriesFaites, record);
+          const derniereNote = derniereNoteExercice(entrainements, exercice);
           return (
             <View key={exercice} style={styles.carteExercice}>
               {/* L'ORDRE DU PROGRAMME se lit (« 1. », « 2. »…), et le repos /
                   RIR fixés sont rappelés sous le nom (08/11/2026). La croix
                   retire l'exercice de CETTE séance (11/11/2026). */}
               <View style={styles.enteteExerciceSeance}>
-                <Text style={[styles.nomExercice, { flex: 1 }]}>
-                  <Text style={styles.numeroExercice}>{indexExo + 1}. </Text>{exercice}
-                </Text>
+                {/* TOUCHER LE NOM OUVRE SON JOURNAL COMPLET (03/12/2026, demande
+                    de Hafiz : « si on clique directement sur un exercice pendant
+                    la séance, on peut accéder à son log ») : la page de
+                    l'exercice (record, courbe, toutes ses séances). La séance
+                    continue, réduite ; le retour y ramène. */}
+                <TouchableOpacity
+                  style={{ flex: 1, minHeight: 40, justifyContent: 'center' }}
+                  onPress={() => ouvrirPageExercice(exercice, 'seance')}
+                  accessibilityLabel={`Voir le journal de ${exercice}`}
+                >
+                  <Text style={styles.nomExercice}>
+                    <Text style={styles.numeroExercice}>{indexExo + 1}. </Text>{exercice}
+                    <Text style={styles.lienJournalExoTexte}>{'  '}›</Text>
+                  </Text>
+                </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.boutonRetirerExercice}
                   hitSlop={ZONE_TACTILE}
@@ -207,6 +221,34 @@ export function vueSeance(ctx) {
                     && cibleExo?.rir_cible !== undefined ? ' visé' : ''}
                 </TexteIcone>
               ) : null}
+              {/* LES NOTES (03/12/2026, « l'ajout de notes sur l'exercice
+                  pendant la séance »). La dernière note prise sur cet
+                  exercice se relit d'abord (« siège cran 4 ») ; celle de
+                  la séance du jour s'écrit en dessous, et part avec elle. */}
+              {derniereNote ? (
+                <Text style={stylesNotes.derniere}>
+                  Note du {dateCourteRecord(derniereNote.date)} : « {derniereNote.note} »
+                </Text>
+              ) : null}
+              {noteOuverte === exercice || (notesSeance[exercice] || '').length > 0 ? (
+                <TextInput
+                  style={stylesNotes.champ}
+                  value={notesSeance[exercice] || ''}
+                  onChangeText={(texte) => setNotesSeance((n) => ({ ...n, [exercice]: texte }))}
+                  placeholder="Ta note : réglage, sensation, consigne…"
+                  placeholderTextColor={colors.texteGris}
+                  multiline
+                  maxLength={LONGUEUR_MAX_NOTE}
+                  autoFocus={noteOuverte === exercice && !(notesSeance[exercice] || '')}
+                  onBlur={() => setNoteOuverte(null)}
+                />
+              ) : (
+                <TouchableOpacity style={stylesNotes.lien} onPress={() => setNoteOuverte(exercice)}>
+                  <LibelleIcone nom="crayon" taille={12} ecart={5} style={styles.lienJournalExoTexte}>
+                    Ajouter une note
+                  </LibelleIcone>
+                </TouchableOpacity>
+              )}
               <Text style={styles.indiceDerniere}>
                 {dernieres
                   ? `Dernière fois (${dateCourteRecord(dernieres.date)}) : ${dernieres.series
@@ -239,6 +281,7 @@ export function vueSeance(ctx) {
                       <Text style={styles.dateJournalExo}>{dateCourteRecord(ligne.date)}</Text>
                       <Text style={styles.seriesJournalExo}>
                         {ligne.series.map((sj) => libelleSerie(sj)).join('  ·  ')}
+                        {ligne.note ? `\n« ${ligne.note} »` : ''}
                       </Text>
                     </View>
                   ))}
@@ -521,3 +564,14 @@ export function vueSeance(ctx) {
       </KeyboardAvoidingView>
     );
 }
+
+// Les notes d'un exercice pendant la séance (03/12/2026).
+const stylesNotes = {
+  derniere: { color: colors.texteGris, fontSize: 12, fontStyle: 'italic', marginTop: 2 },
+  champ: {
+    borderWidth: 1, borderColor: colors.bordure, borderRadius: 10,
+    color: colors.texte, fontSize: 13, paddingHorizontal: 10, paddingVertical: 8,
+    marginTop: 6, minHeight: 44, textAlignVertical: 'top',
+  },
+  lien: { minHeight: 36, justifyContent: 'center', alignSelf: 'flex-start' },
+};

@@ -44,7 +44,9 @@ for (const [nom, entree] of Object.entries(cas)) {
     })),
     parExercice: (entree.exercices || []).map((exo) => ({
       exercice: exo,
-      joueurs: classerParExercice(joueurs, exo).map((j) => j.pseudo),
+      // Le badge fait partie du résultat (03/12/2026) : app et serveur
+      // doivent dire la même chose sur QUI est vérifié.
+      joueurs: classerParExercice(joueurs, exo).map((j) => [j.pseudo, j.verifieExo]),
     })),
     clesSalles: joueurs.map((j) => cleSalle(j.salle)),
   };

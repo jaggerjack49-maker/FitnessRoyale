@@ -4,6 +4,7 @@ import {
   lundiISO, e1rm, exercicesSuivis, courbeExercice, variation,
   seancesParSemaine, statistiques, volumeLisible, dureeSeanceLisible,
   dernieresSeancesExercice, rangerExercicesParGroupe, resumeExercice, GROUPE_AUTRES,
+  derniereNoteExercice,
 } from '../../../src/logic/progres.js';
 
 const s = (exercice, poids, reps) => ({ exercice, poids, reps });
@@ -195,6 +196,26 @@ const cas = [
     () => [resumeExercice(historique, 'Fentes'), resumeExercice(null, 'Squat'),
       resumeExercice([{ id: 1, date: '2026-11-01', series: [s('Squat', 90, 0)] }], 'Squat')],
     [null, null, null]],
+  // ---- Les notes d'un exercice (03/12/2026) ----
+  ['note : la plus récente, même si la toute dernière séance n\u2019en a pas',
+    () => derniereNoteExercice([
+      { id: 1, date: '2026-11-01', series: [s('Squat', 100, 5)], notes: { Squat: 'cran 3' } },
+      { id: 2, date: '2026-11-08', series: [s('Squat', 100, 5)], notes: { Squat: '  cran 4  ' } },
+      { id: 3, date: '2026-11-15', series: [s('Squat', 100, 5)], notes: {} },
+    ], 'Squat'), { date: '2026-11-08', note: 'cran 4' }],
+  ['note : celle d\u2019un autre exercice ne compte pas, une note vide non plus',
+    () => derniereNoteExercice([
+      { id: 1, date: '2026-11-01', series: [], notes: { Dips: 'lest', Squat: '   ' } },
+    ], 'Squat'), null],
+  ['note : le journal porte la note de chaque séance',
+    () => dernieresSeancesExercice([
+      { id: 1, date: '2026-11-01', series: [s('Squat', 100, 5)], notes: { Squat: 'cran 4' } },
+      { id: 2, date: '2026-11-08', series: [s('Squat', 100, 5)] },
+    ], 'Squat').map((l) => l.note), [null, 'cran 4']],
+  ['note : données abîmées → null, pas de plantage',
+    () => [derniereNoteExercice(null, 'Squat'), derniereNoteExercice([null, { date: 'x' },
+      { date: '2026-11-01', notes: 'texte' }, { date: '2026-11-02', notes: { Squat: 5 } }], 'Squat')],
+    [null, null]],
   ['journal : entrées absurdes → vide',
     () => [dernieresSeancesExercice(null, 'Squat'), dernieresSeancesExercice(historique, null)], [[], []]],
 ];

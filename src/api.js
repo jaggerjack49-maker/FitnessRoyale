@@ -777,11 +777,13 @@ export async function planifierLot(joueurId, elements) {
 // perdue, délai dépassé) : sans lui, chaque renvoi créait un doublon.
 // `dureeMinutes` (10/11/2026) : la durée RÉELLE mesurée par le chrono, ou
 // null — le serveur garde alors son estimation (≈3 min par série).
+// `notes` (03/12/2026) : { exercice: note }, prises pendant la séance.
 export async function creerEntrainement(joueurId, programmeId, dateJour, series,
-  cleLocale = null, dureeMinutes = null) {
+  cleLocale = null, dureeMinutes = null, notes = null) {
   return post(`/joueurs/${joueurId}/entrainements`, {
     programme_id: programmeId, date: dateJour, series, cle_locale: cleLocale,
     ...(dureeMinutes ? { duree_minutes: dureeMinutes } : {}),
+    ...(notes && Object.keys(notes).length ? { notes } : {}),
   });
 }
 

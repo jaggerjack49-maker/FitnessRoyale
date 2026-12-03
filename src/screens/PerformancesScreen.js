@@ -38,7 +38,8 @@ const STATUTS_SAISIE = [
     cle: 'non_verifie',
     libelle: 'DÉCLARÉ',
     couleur: '#8a8792',
-    explication: 'Auto-reporté : suivi perso uniquement, ne compte pas au classement.',
+    explication: 'Auto-reporté : compte pour les titres et le classement par exercice, '
+      + 'sans badge. Ne fait pas monter d\'arène.',
   },
   {
     cle: 'communaute',
@@ -46,7 +47,8 @@ const STATUTS_SAISIE = [
     couleur: colors.accent,
     explication:
       'Juste après l\'enregistrement, tu choisis ta vidéo. Un AUTRE joueur la '
-      + 'valide — tu ne peux pas valider ta propre perf. Compte au classement une fois validée.',
+      + 'valide — tu ne peux pas valider ta propre perf. Une fois validée : badge VÉRIFIÉ, '
+      + 'et elle fait monter d\'arène.',
   },
   {
     cle: 'salle',
@@ -54,7 +56,8 @@ const STATUTS_SAISIE = [
     couleur: da.or,
     explication:
       'Juste après l\'enregistrement, un code s\'affiche : ton partenaire présent le '
-      + 'saisit sur SON téléphone — tu ne peux pas valider ta propre perf. Compte au classement une fois saisi.',
+      + 'saisit sur SON téléphone — tu ne peux pas valider ta propre perf. Une fois saisi : '
+      + 'badge VÉRIFIÉ, et elle fait monter d\'arène.',
   },
 ];
 

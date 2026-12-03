@@ -125,6 +125,21 @@
     "exercices": ["Squat"]
   },
 
+  "par_exercice_les_declarees_comptent": {
+    "_pourquoi": "Depuis le 03/12/2026, une perf DÉCLARÉE compte au classement par exercice (et donc aux titres), avec un badge pour celles qui sont vérifiées. Elle ne compte toujours PAS pour la ligue ni le classement global.",
+    "joueurs": [
+      {
+        "pseudo": "Declare", "sexe": "homme", "poids": 80, "points": 0, "salle": null,
+        "performances": { "Squat": { "valeur": 160, "statut": "declare" } }
+      },
+      {
+        "pseudo": "Verifie", "sexe": "homme", "poids": 80, "points": 0, "salle": null,
+        "performances": { "Squat": { "valeur": 120, "statut": "salle" } }
+      }
+    ],
+    "exercices": ["Squat"]
+  },
+
   "aucune_perf_du_tout": {
     "_pourquoi": "Cas limite : personne n'a rien vérifié, rien ne doit planter ni diverger.",
     "joueurs": [

@@ -36,10 +36,13 @@ function resumeSerie(serie) {
 export function vueProgresExercice(ctx) {
   const {
     bandeauEtat, entrainements, exerciceProgres, mesureCourbe, programmes,
-    setEntrainementSelectionne, setExerciceProgres, setMesureCourbe, setVue,
+    setEntrainementSelectionne, setMesureCourbe, setVue, fermerPageExercice,
+    retourPageExercice,
   } = ctx;
 
-  const fermer = () => { setExerciceProgres(null); setVue('historique'); };
+  // Le retour ramène d'où l'on vient : Progrès, ou la séance en cours quand la
+  // page a été ouverte en touchant le nom de l'exercice (03/12/2026).
+  const fermer = fermerPageExercice;
   const resume = resumeExercice(entrainements, exerciceProgres);
 
   // L'exercice n'a plus aucune séance (la dernière vient d'être supprimée) :
@@ -50,7 +53,8 @@ export function vueProgresExercice(ctx) {
         <EnteteSousEcran titre={exerciceProgres || 'Exercice'} sousTitre="Aucune séance"
           onRetour={fermer} />
         <Text style={styles.indice}>
-          Plus aucune séance enregistrée sur cet exercice.
+          Aucune séance enregistrée sur cet exercice pour l'instant : ton
+          journal se remplira dès que tu l'auras terminée une première fois.
         </Text>
       </ScrollView>
     );
@@ -163,6 +167,10 @@ export function vueProgresExercice(ctx) {
                 </View>
               ) : null}
             </View>
+            {/* La note prise ce jour-là sur l'exercice (03/12/2026). */}
+            {ligne.note ? (
+              <Text style={stylesPage.note}>« {ligne.note} »</Text>
+            ) : null}
             <View style={stylesPage.series}>
               {ligne.series.map((serie, i) => (
                 <Text key={i} style={stylesPage.serie}>
@@ -180,7 +188,9 @@ export function vueProgresExercice(ctx) {
       </Text>
 
       <TouchableOpacity onPress={fermer} style={{ minHeight: 44, justifyContent: 'center' }}>
-        <Text style={styles.lienAnnuler}>← Retour aux progrès</Text>
+        <Text style={styles.lienAnnuler}>
+          {retourPageExercice === 'seance' ? '← Retour à la séance' : '← Retour aux progrès'}
+        </Text>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -199,4 +209,5 @@ const stylesPage = {
   series: { marginTop: espacement.s, gap: 2 },
   serie: { color: colors.texte, fontSize: 13 },
   numero: { color: colors.texteGris, fontWeight: '700' },
+  note: { color: colors.texteGris, fontSize: 12, fontStyle: 'italic', marginTop: 4 },
 };

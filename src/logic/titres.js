@@ -38,9 +38,11 @@ export function couleurMedaille(rang) {
 }
 
 // Tous les titres d'exercice existants, avec qui les détient aujourd'hui.
-// Renvoie [{ exercice, rang, libelle, detenteur, aMoi }].
-// Un exercice sur lequel PERSONNE n'a de perf vérifiée ne donne aucun titre :
-// on ne décerne pas un « N°1 » à un classement vide.
+// Renvoie [{ exercice, rang, libelle, detenteur, aMoi, verifie }].
+// Un exercice sur lequel PERSONNE n'a de perf ne donne aucun titre : on ne
+// décerne pas un « N°1 » à un classement vide.
+// Depuis le 03/12/2026, une perf DÉCLARÉE suffit à porter un titre ;
+// `verifie` dit si la perf derrière le titre est vérifiée (le badge).
 export function titresParExercice(joueurs) {
   const titres = [];
   listeExercicesClassement.forEach((exercice) => {
@@ -54,6 +56,7 @@ export function titresParExercice(joueurs) {
         libelle: `${prefixe} · ${exercice}`,
         detenteur: joueur.pseudo,
         aMoi: !!joueur.moi,
+        verifie: !!joueur.verifieExo,
       });
     });
   });
@@ -78,7 +81,7 @@ export function titresAPortee(joueurs, limite = 5) {
     const monIndex = classement.findIndex((j) => j.moi);
     if (monIndex >= 0 && monIndex < 3) return; // déjà sur le podium
     const troisieme = classement[2];
-    // Personne sur la 3e marche : le titre est libre, il suffit d'une perf vérifiée.
+    // Personne sur la 3e marche : le titre est libre, il suffit d'une perf.
     const palierAViser = troisieme ? troisieme.palierExo : 1;
     cibles.push({
       exercice,

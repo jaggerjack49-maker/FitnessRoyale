@@ -201,19 +201,25 @@ LISTE_EXERCICES_CLASSEMENT = list(BAREMES["homme"].keys())
 
 
 def classer_par_exercice(joueurs: list, exercice: str) -> list:
-    """Classe les joueurs ayant une perf VÉRIFIÉE sur CET exercice, par palier
+    """Classe les joueurs ayant une perf sur CET exercice, par palier
     atteint. Départage aux points (PAS à la valeur brute : comparer des kg
     entre hommes et femmes serait injuste, les barèmes n'ont pas la même
-    échelle -- le palier normalise déjà ça, comme partout ailleurs)."""
+    échelle -- le palier normalise déjà ça, comme partout ailleurs).
+
+    TOUTES LES PERFS COMPTENT ICI, déclarées comprises (03/12/2026) : la
+    vérification ne donne plus qu'un badge (`verifie_exo`). C'est la seule
+    exception à « seul le vérifié compte » -- l'arène, la ligue et le
+    classement global restent sur le vérifié. Miroir de classement.js."""
     participants = []
     for j in joueurs:
         perf = j["performances"].get(exercice)
-        if perf is None or not est_verifiee(perf):
+        if perf is None or perf.get("valeur") is None:
             continue
         participants.append({
             **j,
             "palier_exo": palier_exercice(j["sexe"], exercice, perf["valeur"]),
             "valeur_exo": perf["valeur"],
+            "verifie_exo": est_verifiee(perf),
         })
     participants.sort(key=lambda j: (-j["palier_exo"], -j.get("points", 0)))
     return participants

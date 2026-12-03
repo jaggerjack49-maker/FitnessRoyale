@@ -134,7 +134,8 @@ export default function PaliersScreen({ moi }) {
                 )}
                 {perf && !estVerifiee(perf) && (
                   <TexteIcone nom="alerte" taille={13} hautAligne style={styles.avertissement}>
-                    Perf déclarée non vérifiée : elle ne compte pas au classement.
+                    Perf déclarée : elle compte pour les titres et le classement
+                    par exercice, mais pas pour ton arène tant qu'elle n'est pas vérifiée.
                   </TexteIcone>
                 )}
               </View>

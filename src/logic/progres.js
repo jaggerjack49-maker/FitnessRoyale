@@ -271,8 +271,10 @@ export function dernieresSeancesExercice(entrainements, exercice, limite = 5) {
       .map((s) => ({ reps: s.reps, poids: s.poids, rir: s.rir ?? null }));
     // `programme_id` (19/11/2026) : la page d'un exercice dit de quelle
     // séance venait chaque ligne (« Push », « Séance libre »).
+    // La NOTE prise sur cet exercice pendant la séance (03/12/2026), ou null.
+    const note = noteDe(e, exercice);
     if (series.length > 0) {
-      lignes.push({ id: e.id, date: e.date, programme_id: e.programme_id ?? null, series });
+      lignes.push({ id: e.id, date: e.date, programme_id: e.programme_id ?? null, series, note });
     }
   }
   lignes.sort((a, b) => {
@@ -373,4 +375,31 @@ export function resumeExercice(entrainements, exercice) {
     auPoidsDuCorps: seances.every((l) => l.series.every((s) => !(Number(s.poids) > 0))),
     seances: seances.map((l) => ({ ...l, estRecord: l.id === record.id && l.date === record.date })),
   };
+}
+
+// ---------------------------------------------------------------------------
+// LES NOTES D'UN EXERCICE (03/12/2026)
+// ---------------------------------------------------------------------------
+// Demande de Hafiz : « l'ajout de notes sur l'exercice pendant la séance ».
+// Une séance porte `notes` : { exercice: note }. Une note absente, vide ou
+// abîmée vaut null — jamais une exception (ça s'affiche PENDANT l'effort).
+function noteDe(seance, exercice) {
+  const notes = seance && typeof seance.notes === 'object' && seance.notes ? seance.notes : {};
+  const note = notes[exercice];
+  return typeof note === 'string' && note.trim() ? note.trim() : null;
+}
+
+// LA DERNIÈRE NOTE prise sur cet exercice : { date, note } ou null. C'est ce
+// qu'on relit en recommençant l'exercice (« siège cran 4 »). La plus récente
+// gagne, même si la séance la plus récente de l'exercice n'en a pas : une note
+// de réglage reste vraie d'une séance à l'autre.
+export function derniereNoteExercice(entrainements, exercice) {
+  if (!Array.isArray(entrainements) || typeof exercice !== 'string' || !exercice) return null;
+  let meilleure = null;
+  for (const e of entrainements) {
+    if (!e || typeof e.date !== 'string' || enJours(e.date) === null) continue;
+    const note = noteDe(e, exercice);
+    if (note && (!meilleure || e.date > meilleure.date)) meilleure = { date: e.date, note };
+  }
+  return meilleure;
 }

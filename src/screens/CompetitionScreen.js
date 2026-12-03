@@ -15,6 +15,7 @@ import DuelEnLigne from '../components/DuelEnLigne';
 import TestPompes from '../components/TestPompes';
 import useRetour from '../useRetour';
 import AvatarJoueur from '../components/AvatarJoueur';
+import BadgeVerifie from '../components/BadgeVerifie';
 import usePlaceDefilement from '../usePlaceDefilement';
 import { da } from '../designSystem';
 import { couleurMedaille } from '../logic/titres';
@@ -84,6 +85,9 @@ function LigneJoueurExercice({ joueur, index, unite }) {
           {joueur.valeurExo} {unite === 'kg' ? 'kg' : 'reps'} • {nomLigueExo}
         </Text>
       </View>
+      {/* Depuis le 03/12/2026 une perf déclarée est classée ici : le badge
+          dit laquelle a été vérifiée. */}
+      {joueur.verifieExo ? <BadgeVerifie /> : null}
     </View>
   );
 }
@@ -200,7 +204,7 @@ export default function CompetitionScreen({
   const EXPLICATIONS = {
     global: 'Tout le monde, classé sur les performances vérifiées (barème Fitness Royale).',
     relatif: 'Mêmes règles, mais par catégorie de poids : compare-toi aux gabarits similaires.',
-    exercice: "Qui est le plus fort sur CET exercice précis (perfs vérifiées uniquement).",
+    exercice: "Qui est le plus fort sur CET exercice précis. Toutes les perfs comptent ; le badge VÉRIFIÉ marque celles qui ont une preuve.",
     salles: 'Chaque salle est un clan, classé sur le niveau de ses membres. Quelle salle est la plus forte ?',
   };
 
@@ -376,7 +380,7 @@ export default function CompetitionScreen({
           ))}
 
         {onglet === 'classement' && mode === 'exercice' && lignesExercice.length === 0 && (
-          <Text style={styles.explication}>Personne n'a encore de perf vérifiée sur cet exercice.</Text>
+          <Text style={styles.explication}>Personne n'a encore de perf sur cet exercice.</Text>
         )}
         {onglet === 'classement' && mode === 'exercice' &&
           lignesExercice.map((joueur, index) => (

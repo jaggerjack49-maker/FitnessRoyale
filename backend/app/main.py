@@ -346,6 +346,34 @@ class SerieLoggee(BaseModel):
     rir: int | None = Field(default=None, ge=0, le=10)
 
 
+# LES NOTES D'UN EXERCICE (03/12/2026) : { exercice: note }. Bornées pour
+# qu'une note reste une note (500 caractères) et une séance raisonnable.
+LONGUEUR_MAX_NOTE = 500
+NB_MAX_NOTES = 50
+
+
+def nettoyer_notes(notes: dict | None) -> dict | None:
+    """Retire les espaces autour et les notes vides ; refuse les abus (400).
+    None reste None : « on ne touche pas aux notes »."""
+    if notes is None:
+        return None
+    propres = {}
+    for exercice, note in notes.items():
+        exo = (exercice or "").strip()
+        texte = (note or "").strip()
+        if not exo or not texte:
+            continue
+        if len(exo) > 100:
+            raise HTTPException(400, "Nom d'exercice trop long pour une note.")
+        if len(texte) > LONGUEUR_MAX_NOTE:
+            raise HTTPException(
+                400, f"Une note fait au plus {LONGUEUR_MAX_NOTE} caractères ({exo}).")
+        propres[exo] = texte
+    if len(propres) > NB_MAX_NOTES:
+        raise HTTPException(400, "Trop de notes pour une seule séance.")
+    return propres
+
+
 class CorrectionEntrainement(BaseModel):
     """Corriger une séance DÉJÀ ENREGISTRÉE (14/11/2026) : la liste complète de
     ses séries (elle remplace l'ancienne) et sa durée. Pour retirer toutes les
@@ -353,6 +381,8 @@ class CorrectionEntrainement(BaseModel):
     series: list[SerieLoggee] = Field(min_length=1, max_length=200)
     # None = durée inconnue : la séance du jour reprend l'estimation.
     duree_minutes: int | None = Field(default=None, ge=1, le=300)
+    # Les notes par exercice (03/12/2026). Absentes = on n'y touche pas.
+    notes: dict[str, str] | None = None
 
 
 class NouvelEntrainement(BaseModel):
@@ -366,6 +396,8 @@ class NouvelEntrainement(BaseModel):
     # Facultative : absente, la séance du jour garde l'estimation (≈3 min par
     # série). Bornée à 5 h — au-delà, l'app n'en envoie pas (séance oubliée).
     duree_minutes: int | None = Field(default=None, ge=1, le=300)
+    # Les notes par exercice prises PENDANT la séance (03/12/2026).
+    notes: dict[str, str] | None = None
 
 
 # ----- Endpoints -----
@@ -1846,6 +1878,7 @@ def creer_entrainement(joueur_id: int, entrainement: NouvelEntrainement,
         entrainement.duree_minutes or regles_seances.duree_estimee(len(entrainement.series)),
         entrainement.cle_locale,
         entrainement.duree_minutes,
+        nettoyer_notes(entrainement.notes),
     )
 
 
@@ -1883,7 +1916,8 @@ def corriger_entrainement(entrainement_id: int, correction: CorrectionEntraineme
         series.append(serie)
     nouvelles_minutes = _minutes_de({"duree_minutes": correction.duree_minutes, "series": series})
     return db.corriger_entrainement(entrainement_id, series, correction.duree_minutes,
-                                    nouvelles_minutes - _minutes_de(actuel))
+                                    nouvelles_minutes - _minutes_de(actuel),
+                                    nettoyer_notes(correction.notes))
 
 
 @app.delete("/entrainements/{entrainement_id}")

@@ -65,7 +65,8 @@ def resultat_python(cas: dict) -> dict:
             ],
             "parExercice": [
                 {"exercice": exo,
-                 "joueurs": [j["pseudo"] for j in classer_par_exercice(joueurs, exo)]}
+                 "joueurs": [[j["pseudo"], j["verifie_exo"]]
+                             for j in classer_par_exercice(joueurs, exo)]}
                 for exo in entree.get("exercices", [])
             ],
             "clesSalles": [cle_salle(j.get("salle")) for j in joueurs],

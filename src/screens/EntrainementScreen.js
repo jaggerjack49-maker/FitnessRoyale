@@ -38,7 +38,9 @@ import {
   enISO, programmesPrevusLe, seancesARattraper, cleRattrapage,
   rattrapagesVisibles, masquesAGarder,
 } from '../logic/rattrapage';
-import { objectifDepuisSeries, dureeReelleMinutes, lireRirSaisi } from '../logic/seanceLibre';
+import {
+  objectifDepuisSeries, dureeReelleMinutes, lireRirSaisi, notesPourEnvoi,
+} from '../logic/seanceLibre';
 import { brouillonDepuisSeance, correctionDepuisBrouillon } from '../logic/correctionSeance';
 import { reposDe, libelleEtape, prochaineEtape } from '../logic/repos';
 import MinuteurRepos from '../components/MinuteurRepos';
@@ -234,6 +236,31 @@ export default function EntrainementScreen({
   // ouverte, le détail d'une séance passée REVIENT sur elle (pas à Progrès).
   const [exerciceProgres, setExerciceProgres] = useState(null);
   const vueRetourDetail = exerciceProgres ? 'progresExercice' : 'historique';
+  // D'OÙ la page d'un exercice a été ouverte (03/12/2026) : depuis Progrès,
+  // ou en touchant le nom d'un exercice PENDANT la séance (demande de Hafiz :
+  // « si on clique directement sur un exercice pendant la séance, on peut
+  // accéder à son log »). Le retour ramène d'où l'on vient.
+  const [retourPageExercice, setRetourPageExercice] = useState('historique');
+
+  function ouvrirPageExercice(nom, depuis = 'historique') {
+    setExerciceProgres(nom);
+    setRetourPageExercice(depuis);
+    setVue('progresExercice');
+  }
+
+  function fermerPageExercice() {
+    setExerciceProgres(null);
+    // Revenir sur la séance seulement si elle existe encore (elle a pu être
+    // terminée ou quittée entre-temps, depuis le bandeau).
+    setVue(retourPageExercice === 'seance' && seanceEnCours ? 'seance' : 'historique');
+    setRetourPageExercice('historique');
+  }
+
+  // LES NOTES DE LA SÉANCE EN COURS (03/12/2026, demande de Hafiz : « l'ajout
+  // de notes sur l'exercice pendant la séance ») : { exercice: texte }, et
+  // l'exercice dont le champ de note est ouvert.
+  const [notesSeance, setNotesSeance] = useState({});
+  const [noteOuverte, setNoteOuverte] = useState(null);
 
   // ---- Les séances à rattraper que l'utilisateur a MASQUÉES (08/11/2026) ----
   // Une préférence d'AFFICHAGE, propre à ce téléphone : elle vit dans
@@ -706,8 +733,7 @@ export default function EntrainementScreen({
     }
     // La page d'un exercice s'ouvre depuis « Progrès » : on y revient.
     if (vue === 'progresExercice') {
-      setExerciceProgres(null);
-      setVue('historique');
+      fermerPageExercice();
       return true;
     }
     if (vue === 'tableau') {
@@ -813,6 +839,7 @@ export default function EntrainementScreen({
         // Un repos déjà fini pendant que l'app était fermée ne revient pas.
         setRepos(seance.repos && seance.repos.fin > Date.now() ? seance.repos : null);
         setDaterAujourdhui(!!seance.daterAujourdhui);
+        setNotesSeance(seance.notes && typeof seance.notes === 'object' ? seance.notes : {});
         setSeanceEnCours(true);
         setVue('seance');
       }
@@ -829,9 +856,11 @@ export default function EntrainementScreen({
     stockageSeance.ecrireSeanceEnCours(idLocal, {
       programmeActif, exercicesSession, seriesLoggees, champsSaisie, rattrapageDe,
       dateDebut: dateDebutSeance, daterAujourdhui, debutChrono, repos,
+      notes: notesSeance,
     });
   }, [seanceRestauree, seanceEnCours, programmeActif, exercicesSession, seriesLoggees,
-      champsSaisie, rattrapageDe, dateDebutSeance, daterAujourdhui, debutChrono, repos, idLocal]);
+      champsSaisie, rattrapageDe, dateDebutSeance, daterAujourdhui, debutChrono, repos,
+      notesSeance, idLocal]);
 
   // RECHARGEMENT DISCRET (13/11/2026, « l'écran Entraînement prend du temps
   // à se charger ») : une fois les données reçues UNE fois, revenir sur
@@ -979,7 +1008,7 @@ export default function EntrainementScreen({
             ? seance.programme_id : null;
           const cree = await api.creerEntrainement(
             moi.id, programmeId, seance.date, seance.series, seance.id,
-            seance.duree_minutes || null
+            seance.duree_minutes || null, seance.notes || null
           );
           await stockageSeance.retirerSeanceEnAttente(seance.id);
           setEntrainements((liste) =>
@@ -1858,6 +1887,8 @@ export default function EntrainementScreen({
     setExercicesSession(programme ? programme.exercices.map((e) => e.exercice) : []);
     setSeriesLoggees({});
     setChampsSaisie({});
+    setNotesSeance({});
+    setNoteOuverte(null);
     setNouvelExerciceLibre('');
     setRattrapageDe(dateRattrapee);
     // Le jour où la séance commence : il sert de repli si elle est
@@ -1890,6 +1921,8 @@ export default function EntrainementScreen({
     setRepos(null);
     setSeriesLoggees({});
     setChampsSaisie({});
+    setNotesSeance({});
+    setNoteOuverte(null);
     setVue('accueil');
   }
 
@@ -1913,6 +1946,10 @@ export default function EntrainementScreen({
 
   function reprendreSeance() {
     setConflitDemarrage(null);
+    // Reprendre depuis la page d'un exercice (03/12/2026) la referme : sinon
+    // le détail d'une séance passée ramènerait plus tard sur cette page.
+    setExerciceProgres(null);
+    setRetourPageExercice('historique');
     setVue('seance');
   }
 
@@ -2104,6 +2141,12 @@ export default function EntrainementScreen({
       delete copie[exercice];
       return copie;
     });
+    // Sa note part avec lui.
+    setNotesSeance((n) => {
+      const copie = { ...n };
+      delete copie[exercice];
+      return copie;
+    });
   }
 
   function demanderRetraitExercice(exercice) {
@@ -2198,6 +2241,8 @@ export default function EntrainementScreen({
       date: jour,
       series: toutesLesSeries,
       duree_minutes: dureeMinutes,
+      // Les notes prises pendant la séance (03/12/2026), nettoyées.
+      notes: notesPourEnvoi(notesSeance, exercicesSession),
     };
     setEntrainements((e) => [local, ...e]);
 
@@ -2217,7 +2262,7 @@ export default function EntrainementScreen({
       const programmeId = programmeActif && !String(programmeActif.id).startsWith('local-')
         ? programmeActif.id : null;
       const cree = await api.creerEntrainement(
-        moi.id, programmeId, jour, toutesLesSeries, local.id, dureeMinutes
+        moi.id, programmeId, jour, toutesLesSeries, local.id, dureeMinutes, local.notes
       );
       // Confirmée par le serveur : elle peut enfin sortir de la file.
       await stockageSeance.retirerSeanceEnAttente(local.id);
@@ -2251,6 +2296,8 @@ export default function EntrainementScreen({
     setDaterAujourdhui(false);
     setDebutChrono(null);
     setRepos(null);
+    setNotesSeance({});
+    setNoteOuverte(null);
     setVue('accueil');
   }
 
@@ -2420,6 +2467,8 @@ export default function EntrainementScreen({
     retirerLigneCorrection, enregistrerCorrection, supprimerSeanceEnregistree,
     setCorrectionSeance,
     exerciceProgres, setExerciceProgres, vueRetourDetail,
+    ouvrirPageExercice, fermerPageExercice, retourPageExercice,
+    notesSeance, setNotesSeance, noteOuverte, setNoteOuverte,
   };
 
   if (vue === 'historiqueDetail' && entrainementSelectionne) return avecBandeau(vueDetailSeance(ctx));

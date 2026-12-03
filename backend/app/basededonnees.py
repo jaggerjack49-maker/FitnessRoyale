@@ -526,6 +526,21 @@ def initialiser():
         # pas pu être mesurée honnêtement (voir src/logic/seanceLibre.js).
         if not _colonne_existe(conn, "entrainements", "duree_minutes"):
             conn.execute("ALTER TABLE entrainements ADD COLUMN duree_minutes INTEGER")
+        # LES NOTES D'UN EXERCICE PENDANT LA SÉANCE (03/12/2026, demande de
+        # Hafiz : « l'ajout de notes sur l'exercice pendant la séance »).
+        # Une note par exercice et par séance (« siège cran 4 », « épaule
+        # gauche sensible »). Une TABLE plutôt qu'un JSON dans `entrainements` :
+        # le NOM de l'exercice est son identifiant, et il faut pouvoir le
+        # renommer partout (`renommer_exercice_partout`) d'un simple UPDATE.
+        _executer_creation_table(conn, """
+            CREATE TABLE IF NOT EXISTS notes_seance (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                entrainement_id INTEGER NOT NULL REFERENCES entrainements(id) ON DELETE CASCADE,
+                exercice TEXT NOT NULL,
+                note TEXT NOT NULL,
+                UNIQUE (entrainement_id, exercice)
+            )
+        """)
         # Le RIR RESSENTI d'une série (11/11/2026, demande de Hafiz : « noter
         # l'effort ressenti pendant la série via le RIR »). Facultatif : NULL
         # quand on ne l'a pas noté. À ne pas confondre avec `rir_cible` de
@@ -1332,7 +1347,7 @@ def definir_bloc_cycle(cycle_id: int, duree_semaines, avec_deload: bool,
 # Les deux copies avaient déjà divergé le 04/10/2026, à l'ajout des cases du
 # tableau de progression — une clé de plus ici, pas là.
 RENOMMAGE_VIDE = {
-    "programmes": 0, "series": 0, "groupes": 0, "progressions": 0, "cibles": 0,
+    "programmes": 0, "series": 0, "groupes": 0, "progressions": 0, "cibles": 0, "notes": 0,
 }
 
 
@@ -1431,8 +1446,24 @@ def renommer_exercice_partout(joueur_id: int, ancien: str, nouveau: str) -> dict
         )
         cibles = curseur.rowcount
 
+        # LES NOTES DE SÉANCE suivent le nom (03/12/2026). UNIQUE porte sur
+        # (entrainement_id, exercice) : si une même séance a déjà une note sous
+        # le NOUVEAU nom, c'est elle qui fait autorité.
+        conn.execute(
+            "DELETE FROM notes_seance WHERE exercice = ? AND entrainement_id IN "
+            "(SELECT entrainement_id FROM notes_seance WHERE exercice = ?) "
+            "AND entrainement_id IN (SELECT id FROM entrainements WHERE joueur_id = ?)",
+            (ancien, nouveau, joueur_id),
+        )
+        curseur = conn.execute(
+            "UPDATE notes_seance SET exercice = ? WHERE exercice = ? AND entrainement_id IN "
+            "(SELECT id FROM entrainements WHERE joueur_id = ?)",
+            (nouveau, ancien, joueur_id),
+        )
+        notes = curseur.rowcount
+
     return {"programmes": programmes, "series": series, "groupes": groupes,
-            "progressions": progressions, "cibles": cibles}
+            "progressions": progressions, "cibles": cibles, "notes": notes}
 
 
 def creer_joueur(pseudo: str, sexe: str, poids: float, salle: str | None,
@@ -2379,7 +2410,27 @@ def _lire_entrainement(conn, entrainement_id: int) -> dict | None:
             (entrainement_id,),
         )
     ]
+    # Les notes par exercice (03/12/2026) : { exercice: note }, {} si aucune.
+    entrainement["notes"] = {
+        r["exercice"]: r["note"] for r in conn.execute(
+            "SELECT exercice, note FROM notes_seance WHERE entrainement_id = ? ORDER BY id",
+            (entrainement_id,),
+        )
+    }
     return entrainement
+
+
+def _ecrire_notes(conn, entrainement_id: int, notes: dict | None) -> None:
+    """Remplace les notes d'une séance — UNE requête pour toutes (le motif
+    « une requête par élément » a déjà coûté cher, voir le 10/11/2026)."""
+    conn.execute("DELETE FROM notes_seance WHERE entrainement_id = ?", (entrainement_id,))
+    lignes = [(entrainement_id, exo, note) for exo, note in (notes or {}).items()]
+    if lignes:
+        conn.execute(
+            "INSERT INTO notes_seance (entrainement_id, exercice, note) VALUES "
+            + ", ".join(["(?, ?, ?)"] * len(lignes)),
+            tuple(v for ligne in lignes for v in ligne),
+        )
 
 
 def _ajuster_seance_du_jour(conn, joueur_id: int, jour: str, ecart: int) -> None:
@@ -2409,7 +2460,7 @@ def _ajuster_seance_du_jour(conn, joueur_id: int, jour: str, ecart: int) -> None
 
 
 def corriger_entrainement(entrainement_id: int, series: list, duree_minutes: int | None,
-                          ecart_minutes: int) -> dict:
+                          ecart_minutes: int, notes: dict | None = None) -> dict:
     """Remplace les séries (et la durée) d'une séance DÉJÀ ENREGISTRÉE
     (14/11/2026). Tout dans UNE transaction : séries, durée et séance du jour."""
     with connexion() as conn:
@@ -2424,6 +2475,10 @@ def corriger_entrainement(entrainement_id: int, series: list, duree_minutes: int
         )
         conn.execute("UPDATE entrainements SET duree_minutes = ? WHERE id = ?",
                      (duree_minutes, entrainement_id))
+        # Les notes ne changent QUE si la correction en apporte (03/12/2026) :
+        # un ancien APK, qui n'en envoie pas, ne les efface pas.
+        if notes is not None:
+            _ecrire_notes(conn, entrainement_id, notes)
         _ajuster_seance_du_jour(conn, actuel["joueur_id"], actuel["date"], ecart_minutes)
         return _lire_entrainement(conn, entrainement_id)
 
@@ -2438,6 +2493,7 @@ def supprimer_entrainement(entrainement_id: int, minutes_retirees: int) -> None:
         if actuel is None:
             return
         conn.execute("DELETE FROM series_journal WHERE entrainement_id = ?", (entrainement_id,))
+        conn.execute("DELETE FROM notes_seance WHERE entrainement_id = ?", (entrainement_id,))
         conn.execute("DELETE FROM entrainements WHERE id = ?", (entrainement_id,))
         _ajuster_seance_du_jour(conn, actuel["joueur_id"], actuel["date"], -minutes_retirees)
 
@@ -2463,7 +2519,8 @@ def _memes_series(a: list, b: list) -> bool:
 def enregistrer_entrainement_complet(joueur_id: int, programme_id: int | None, jour: str,
                                      cree_le: str, series: list, minutes: int,
                                      cle_locale: str | None = None,
-                                     duree_minutes: int | None = None) -> dict:
+                                     duree_minutes: int | None = None,
+                                     notes: dict | None = None) -> dict:
     """Enregistre UNE séance terminée — d'un seul bloc (08/11/2026).
 
     Retour de Hafiz : « 14 séances gardées sur ce téléphone », qui ne
@@ -2538,6 +2595,8 @@ def enregistrer_entrainement_complet(joueur_id: int, programme_id: int | None, j
                     entrainement_id, s["exercice"], s["numero_serie"], s["reps"], s["poids"],
                     s.get("rir"))),
             )
+        # Les notes par exercice (03/12/2026), dans la même transaction.
+        _ecrire_notes(conn, entrainement_id, notes)
         # La séance du jour (même règle que `enregistrer_seance_du_jour` : UNE
         # par jour, minutes additionnées), dans la même transaction.
         seance = conn.execute(
@@ -2585,8 +2644,17 @@ def entrainements_du_joueur(joueur_id: int, conn=None) -> list:
         ):
             serie = dict(r)
             par_seance.setdefault(serie.pop("entrainement_id"), []).append(serie)
+        # Les notes (03/12/2026) : une TROISIÈME requête, toujours fixe.
+        notes = {}
+        for r in conn.execute(
+            "SELECT entrainement_id, exercice, note FROM notes_seance "
+            f"WHERE entrainement_id IN ({_marques(len(ids))}) ORDER BY id",
+            tuple(ids),
+        ):
+            notes.setdefault(r["entrainement_id"], {})[r["exercice"]] = r["note"]
         for seance in seances:
             seance["series"] = par_seance.get(seance["id"], [])
+            seance["notes"] = notes.get(seance["id"], {})
     return seances
 
 

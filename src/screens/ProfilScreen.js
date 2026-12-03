@@ -22,6 +22,7 @@ import { STATUTS, estVerifiee } from '../data/statuts';
 import CarteStat from '../components/CarteStat';
 import BarreProgression from '../components/BarreProgression';
 import AvatarJoueur from '../components/AvatarJoueur';
+import BadgeVerifie from '../components/BadgeVerifie';
 import Losange from '../components/Losange';
 import CarteArenAccueil from '../components/CarteArenAccueil';
 import { areneDuJoueur } from '../components/CarteArene';
@@ -303,14 +304,15 @@ export default function ProfilScreen({
       {titresOuverts && (
         <View style={styles.carteTitres}>
           <Text style={styles.explicationTitres}>
-            Un titre se gagne en entrant dans les 3 premiers d'un exercice
-            (perfs vérifiées uniquement). Il change de main dès que quelqu'un
-            fait mieux — rien n'est acquis.
+            Un titre se gagne en entrant dans les 3 premiers d'un exercice :
+            toute perf compte, même déclarée. Si elle est vérifiée, le titre
+            porte le badge VÉRIFIÉ. Il change de main dès que quelqu'un fait
+            mieux — rien n'est acquis.
           </Text>
 
           {titresGagnes.length === 0 ? (
             <Text style={styles.indice}>
-              Tu n'as encore aucun titre. Fais vérifier une perf sur un exercice
+              Tu n'as encore aucun titre. Enregistre une perf sur un exercice
               où le podium est à ta portée.
             </Text>
           ) : (
@@ -319,7 +321,8 @@ export default function ProfilScreen({
                 <View style={styles.emblemeTitre}>
                   <Icone nom="medaille" taille={18} couleur={couleurMedaille(t.rang)} />
                 </View>
-                <Text style={styles.libelleTitre}>{t.libelle}</Text>
+                <Text style={[styles.libelleTitre, { flex: 1 }]}>{t.libelle}</Text>
+                {t.verifie ? <BadgeVerifie /> : null}
               </View>
             ))
           )}

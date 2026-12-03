@@ -11,6 +11,7 @@ from app.logique import (
     categorie_poids, classer_global, classer_par_categories, classer_salles,
     classer_par_exercice,
 )
+from app.baremes import BAREMES
 
 
 def joueur(pseudo, sexe, poids, perfs, points=0, salle=None):
@@ -128,10 +129,22 @@ class TestClassements(unittest.TestCase):
         self.assertEqual(classement[0]["palier_exo"], 4)  # Legend
         self.assertEqual(classement[0]["valeur_exo"], 125)
 
-    def test_classement_par_exercice_ignore_les_perfs_non_verifiees(self):
-        # Les Dips de Hafiz sont "declare" (non vérifiés) -> absent du classement.
+    def test_classement_par_exercice_compte_les_perfs_declarees_avec_un_badge(self):
+        # Depuis le 03/12/2026 : les Dips de Hafiz sont "declare" -> il EST
+        # classé sur cet exercice, mais sans le badge de vérification.
         classement = classer_par_exercice(self.joueurs, "Dips")
-        self.assertEqual(classement, [])
+        self.assertEqual([j["pseudo"] for j in classement], ["Hafiz"])
+        self.assertFalse(classement[0]["verifie_exo"])
+
+    def test_une_perf_declaree_ne_compte_toujours_pas_pour_la_ligue(self):
+        # La contre-épreuve : l'exception ne vaut QUE pour le classement par
+        # exercice. Huit perfs déclarées au palier Royal -> ligue « Aucune ».
+        declarant = joueur("Declarant", "homme", 80, {
+            exo: (BAREMES["homme"][exo]["paliers"][-1], "declare")
+            for exo in list(BAREMES["homme"])[:8]
+        })
+        self.assertEqual(ligue_joueur(declarant), "Aucune")
+        self.assertEqual(moyenne_paliers(declarant), 0)
 
     def test_classement_par_exercice_departage_aux_points_pas_a_la_valeur_brute(self):
         # Même palier Gold (3) sur Squat : A a moins de kg mais plus de points -> devant.

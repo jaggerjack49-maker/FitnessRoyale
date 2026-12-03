@@ -156,6 +156,12 @@ export function vueDetailSeance(ctx) {
       {parExercice.map((groupe) => (
         <View key={groupe.exercice} style={styles.carteExercice}>
           <Text style={styles.nomExercice}>{groupe.exercice}</Text>
+          {/* La note prise pendant la séance (03/12/2026). */}
+          {entrainementSelectionne.notes && entrainementSelectionne.notes[groupe.exercice] ? (
+            <Text style={[styles.indice, { fontStyle: 'italic' }]}>
+              « {entrainementSelectionne.notes[groupe.exercice]} »
+            </Text>
+          ) : null}
           {groupe.series.map((s, i) => (
             <Text key={i} style={styles.serieFaite}>
               Série {s.numero_serie} : {libelleSerie(s)}
