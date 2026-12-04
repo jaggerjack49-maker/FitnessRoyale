@@ -33,6 +33,7 @@ export function vueProgres(ctx) {
     setEntrainementSelectionne, setExerciceCourbe, setMesureCourbe,
     setRecordsOuverts, setTousExercicesCourbe, setVue, tousExercicesCourbe,
     correctionsGroupes, ouvrirPageExercice,
+    exercicesProgresOuverts, setExercicesProgresOuverts,
   } = ctx;
 
   // LA PAGE D'UN EXERCICE (19/11/2026) : ouverte depuis « Mes exercices » ou
@@ -104,9 +105,28 @@ export function vueProgres(ctx) {
           {/* ---- MES EXERCICES (19/11/2026) : les progrès rangés par
               exercice, eux-mêmes rangés par groupe musculaire. Toucher un
               exercice ouvre sa page : record, courbe, toutes ses séances. ---- */}
-          <Text style={[stylesHub.libelleSection, styles.libelleProgres]}>
-            MES EXERCICES ({suivis.length})
-          </Text>
+          {/* Repliable (04/12/2026, demande de Hafiz : « on doit pouvoir
+              réduire le log des exercices et le dérouler si on veut »). Repliée,
+              la section garde un résumé chiffré, comme partout dans l'app. */}
+          <TouchableOpacity style={stylesListe.entete}
+            onPress={() => setExercicesProgresOuverts(!exercicesProgresOuverts)}
+            accessibilityLabel={exercicesProgresOuverts
+              ? 'Réduire la liste de mes exercices' : 'Dérouler la liste de mes exercices'}>
+            <View style={{ flex: 1 }}>
+              <Text style={[stylesHub.libelleSection, styles.libelleProgres, { marginTop: 0, marginBottom: 0 }]}>
+                MES EXERCICES ({suivis.length})
+              </Text>
+              {!exercicesProgresOuverts ? (
+                <Text style={stylesListe.resume}>
+                  {parGroupe.length} groupe{parGroupe.length > 1 ? 's' : ''} musculaire{parGroupe.length > 1 ? 's' : ''} · touche pour dérouler
+                </Text>
+              ) : null}
+            </View>
+            <Text style={stylesListe.lienEntete}>{exercicesProgresOuverts ? 'Réduire' : 'Dérouler'}</Text>
+            <Icone nom={exercicesProgresOuverts ? 'chevron-haut' : 'chevron-bas'} taille={16}
+              couleur={colors.texteGris} />
+          </TouchableOpacity>
+          {exercicesProgresOuverts ? (
           <View style={styles.carteModele}>
             {parGroupe.map(({ groupe, exercices }, indexGroupe) => (
               <View key={groupe} style={indexGroupe > 0 ? { marginTop: espacement.m } : null}>
@@ -133,6 +153,7 @@ export function vueProgres(ctx) {
               </View>
             ))}
           </View>
+          ) : null}
 
           {/* ---- La courbe d'un exercice ---- */}
           <Text style={[stylesHub.libelleSection, styles.libelleProgres]}>COURBE PAR EXERCICE</Text>
@@ -296,4 +317,11 @@ const stylesListe = {
   },
   nom: { color: colors.texte, fontSize: 14, fontWeight: '700' },
   resume: { color: colors.texteGris, fontSize: 12, marginTop: 1 },
+  // L'en-tête touchable de « Mes exercices » (04/12/2026) : 44 px au moins,
+  // et les mêmes marges que les autres libellés de section de l'écran.
+  entete: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44,
+    marginTop: espacement.s, marginBottom: espacement.s,
+  },
+  lienEntete: { color: colors.or, fontSize: 12, fontWeight: '800' },
 };

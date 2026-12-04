@@ -226,6 +226,9 @@ export default function EntrainementScreen({
   const [brouillonObjectifs, setBrouillonObjectifs] = useState({}); // saisie en cours (texte)
   const [exerciceAClasser, setExerciceAClasser] = useState(null);
   const [recordsOuverts, setRecordsOuverts] = useState(false);
+  // « Mes exercices » de Progrès se replie et se déroule (04/12/2026, demande de
+  // Hafiz) — déroulée par défaut : c'est la porte d'entrée vers le journal.
+  const [exercicesProgresOuverts, setExercicesProgresOuverts] = useState(true);
   // L'écran « Progrès » (08/11/2026) : l'exercice dont on regarde la courbe
   // (null = le plus pratiqué), la mesure tracée, et la liste complète des
   // exercices dépliée ou non.
@@ -2745,6 +2748,7 @@ export default function EntrainementScreen({
     programmeEnService, programmeTrouve, programmesOfficiels,
     programmesPlanifiesLe, programmesSeuls, publicationEnCours,
     publierCycle, rechercheCode, recordsOuverts, renommageEnCours,
+    exercicesProgresOuverts, setExercicesProgresOuverts,
     renommages, retirerDuPlanning, retirerOfficiel, sauvegarderProgramme,
     sauvegarderSeanceJour, seanceDeroulee, seancesDeLaSemaine,
     seancesDuJour, seancesFaitesAujourdhui, semainesModele, seriesFaites,

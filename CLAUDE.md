@@ -6709,6 +6709,19 @@ mémoire, envoyée avec la séance et relue en base ; la séance suivante affich
 ⚠️ Demande un NOUVEL APK, et le serveur déployé AVANT (table et champ `notes`, nouvelle règle
 du classement par exercice côté API).
 
+## Progrès : « Mes exercices » se replie — 04/12/2026
+
+Demande de Hafiz : « on doit pouvoir réduire le log des exercices dans progrès et le dérouler
+si on veut ». La liste « MES EXERCICES (N) » (19/11/2026) devient un en-tête touchable (44 px,
+« Réduire » / « Dérouler » + chevron) ; repliée, elle garde un résumé (« 5 groupes
+musculaires · touche pour dérouler ») et la courbe remonte juste dessous.
+- DÉROULÉE PAR DÉFAUT : c'est la porte d'entrée vers le journal de chaque exercice. L'état
+  (`exercicesProgresOuverts`) vit dans EntrainementScreen — jamais de hook dans une vue — donc
+  le choix tient tant que l'app est ouverte.
+- Vérifié (390 px, serveur LOCAL, `SondeTest`) : repliée → résumé seul ; dépliée → les
+  14 exercices rangés par groupe ; aucun débordement, zéro erreur console. Côté app seulement :
+  demande un nouvel APK, rien à déployer sur le serveur.
+
 ## Backend (backend/) — Python + FastAPI + SQLite
 
 - `logique.py` = portage exact de classement.js (tests dans test_logique.py). `duels.py` et
